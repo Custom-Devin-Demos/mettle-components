@@ -341,7 +341,7 @@ if (!window.customElements.get(TAG_NAME)) {
     }
 
     atScrollEnd() {
-      return !!(this.$container.scrollTop > this.totalHeight)
+      return !!(this.$container.scrollTop >= this.scrollMax)
     }
 
     async _discoverElementHeight(tag, rowData) {
