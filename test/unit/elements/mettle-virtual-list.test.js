@@ -175,4 +175,110 @@ describe(ELEM_TAG_NAME, () => {
 
   })
 
+  describe('scroll-end behavior', () => {
+
+    it('should return true from atScrollEnd() when scrollTop >= scrollMax', async () => {
+      const rowHeight = $el.smallestItemHeight
+      $parent.style.height = `${rowHeight * 2}px`
+      await $el.setListItemsHeights()
+
+      $el.$container.scrollTop = $el.scrollMax
+      expect($el.atScrollEnd()).toBeTrue()
+
+      $el.$container.scrollTop = $el.scrollMax + 10
+      expect($el.atScrollEnd()).toBeTrue()
+    })
+
+    it('should return false from atScrollEnd() when scrollTop < scrollMax', async () => {
+      const rowHeight = $el.smallestItemHeight
+      $parent.style.height = `${rowHeight * 2}px`
+      await $el.setListItemsHeights()
+
+      $el.$container.scrollTop = 0
+      expect($el.atScrollEnd()).toBeFalse()
+
+      if ($el.scrollMax > 1) {
+        $el.$container.scrollTop = $el.scrollMax - 1
+        expect($el.atScrollEnd()).toBeFalse()
+      }
+    })
+
+    it('should render the last item visible when scrolled to bottom', async () => {
+      const rowHeight = $el.smallestItemHeight
+      $parent.style.height = `${rowHeight * 2}px`
+      await $el.setListItemsHeights()
+
+      $el.$container.scrollTop = $el.scrollMax
+      $el.adjustScroll()
+
+      const lastItemIndex = $el.listItemsLength - 1
+      const lastViewPortItem = $el.viewPortItems[$el.viewPortItemsLength - 1]
+      expect(lastViewPortItem).toBeDefined()
+      expect(lastViewPortItem.style.display).not.toBe('none')
+    })
+
+    it('should adjust scroll position correctly when at scroll end', async () => {
+      const rowHeight = $el.smallestItemHeight
+      $parent.style.height = `${rowHeight * 2}px`
+      await $el.setListItemsHeights()
+
+      $el.$container.scrollTop = $el.scrollMax
+      $el.adjustScroll()
+
+      const listTransform = $el.$list.style.transform
+      expect(listTransform).toBe(`translateY(${$el.scrollMax}px)`)
+    })
+
+    it('should handle scroll-end with short lists where container height is close to total content height', async () => {
+      const shortList = ['one', 'two']
+      await $el.render({
+        listItems: shortList,
+        renderRow: () => document.createElement(`${ELEM_TAG_NAME_SUB}`),
+        updateRow: (elem, data) => elem.updateModel(data)
+      })
+
+      const rowHeight = $el.smallestItemHeight
+      $parent.style.height = `${rowHeight * 1.5}px`
+      await $el.setListItemsHeights()
+
+      $el.$container.scrollTop = $el.scrollMax
+      $el.adjustScroll()
+
+      expect($el.atScrollEnd()).toBeTrue()
+      expect($el.viewPortItems.length).toBeGreaterThan(0)
+    })
+
+    it('should handle scroll-end with dynamic height mode', async () => {
+      $el.setAttribute('data-dynamic', 'true')
+      const dynamicList = ['short', generateHTMLParagraphs(3), 'medium text', generateHTMLParagraphs(2)]
+      await $el.render({
+        listItems: dynamicList,
+        renderRow: () => document.createElement(`${ELEM_TAG_NAME_SUB}`),
+        updateRow: (elem, data) => elem.updateModel(data)
+      })
+
+      const rowHeight = $el.smallestItemHeight
+      $parent.style.height = `${rowHeight * 2}px`
+      await $el.setListItemsHeights()
+
+      $el.$container.scrollTop = $el.scrollMax
+      $el.adjustScroll()
+
+      expect($el.atScrollEnd()).toBeTrue()
+    })
+
+    it('should handle scroll-end with fixed rows mode', async () => {
+      $el.setAttribute('data-fixed-rows', '2')
+      await $el.setFixedRows()
+
+      $el.$container.scrollTop = $el.scrollMax
+      $el.adjustScroll()
+
+      expect($el.atScrollEnd()).toBeTrue()
+      const listTransform = $el.$list.style.transform
+      expect(listTransform).toBe(`translateY(${$el.scrollMax}px)`)
+    })
+
+  })
+
 })
